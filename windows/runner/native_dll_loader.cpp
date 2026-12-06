@@ -69,13 +69,16 @@ bool NativeDllLoader::Load() {
   wchar_t directory[MAX_PATH] = {};
   if (swprintf_s(
           directory,
+          MAX_PATH,
           L"%sClassroomX\\%lu",
           temp_path,
           GetCurrentProcessId()) < 0) {
     return false;
   }
 
-  if (!CreateDirectoryW((std::wstring(temp_path) + L"ClassroomX").c_str(), nullptr) &&
+  const std::wstring root_directory =
+      std::wstring(temp_path) + L"ClassroomX";
+  if (!CreateDirectoryW(root_directory.c_str(), nullptr) &&
       GetLastError() != ERROR_ALREADY_EXISTS) {
     return false;
   }
@@ -87,6 +90,7 @@ bool NativeDllLoader::Load() {
 
   if (swprintf_s(
           extracted_path_,
+          MAX_PATH,
           L"%s\\ClassroomX.Native.dll",
           directory) < 0) {
     return false;
@@ -94,14 +98,14 @@ bool NativeDllLoader::Load() {
 
   if (!WriteResourceToFile(extracted_path_)) {
     DeleteFileW(extracted_path_);
-    extracted_path_[0] = L'\\0';
+    extracted_path_[0] = L'\0';
     return false;
   }
 
   module_ = LoadLibraryW(extracted_path_);
   if (module_ == nullptr) {
     DeleteFileW(extracted_path_);
-    extracted_path_[0] = L'\\0';
+    extracted_path_[0] = L'\0';
     return false;
   }
 
@@ -141,9 +145,9 @@ void NativeDllLoader::Unload() {
   remove_overlay_ = nullptr;
   update_overlays_ = nullptr;
 
-  if (extracted_path_[0] != L'\\0') {
+  if (extracted_path_[0] != L'\0') {
     DeleteFileW(extracted_path_);
-    extracted_path_[0] = L'\\0';
+    extracted_path_[0] = L'\0';
   }
 }
 
