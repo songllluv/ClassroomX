@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'pages/protection_page.dart';
 import 'pages/window_page.dart';
+import 'services/protection_service.dart';
 import 'services/window_hotkey_controller.dart';
 
 void main() {
@@ -43,18 +45,20 @@ class MainPage extends StatefulWidget {
 class _MainPageState extends State<MainPage> {
   int selectedIndex = 0;
 
-  final pages = const ['概览', '窗口管理', '广播管理', '进程管理', '设置'];
+  final pages = const ['概览', '窗口管理', '防窥保护', '广播管理', '进程管理', '设置'];
 
   final icons = const [
     Icons.dashboard_rounded,
     Icons.push_pin_rounded,
+    Icons.shield_rounded,
     Icons.desktop_windows_rounded,
     Icons.memory_rounded,
     Icons.settings_rounded,
   ];
 
   final WindowHotkeyController _hotkeyController =
-    WindowHotkeyController();
+      WindowHotkeyController();
+  final ProtectionService _protectionService = ProtectionService();
 
   @override
   void initState() {
@@ -65,6 +69,7 @@ class _MainPageState extends State<MainPage> {
   @override
   void dispose() {
     _hotkeyController.dispose();
+    _protectionService.dispose();
     super.dispose();
   }
 
@@ -280,6 +285,9 @@ class _MainPageState extends State<MainPage> {
 
       case 1:
         return WindowPage(controller: _hotkeyController);
+
+      case 2:
+        return ProtectionPage(protection: _protectionService);
 
       default:
         return _buildPlaceholderPage();
