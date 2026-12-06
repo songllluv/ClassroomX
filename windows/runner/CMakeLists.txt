@@ -22,8 +22,8 @@ add_executable(${BINARY_NAME} WIN32
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
   "Runner.rc"
   "runner.exe.manifest"
-  "overlay_manager.h"
-  "$<$<NOT:$<CONFIG:Release>>:overlay_manager.cpp>"
+  "../native/overlay_manager.h"
+  "$<$<NOT:$<CONFIG:Release>>:../native/overlay_manager.cpp>"
   "$<$<CONFIG:Release>:native_dll_loader.cpp>"
   "$<$<CONFIG:Release>:native_dll_loader.h>"
   "$<$<CONFIG:Release>:${NATIVE_DLL_RESOURCE}>"
@@ -43,5 +43,5 @@ target_compile_definitions(${BINARY_NAME} PRIVATE
 
 target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
 target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib")
-target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/../native")
 add_dependencies(${BINARY_NAME} flutter_assemble)
