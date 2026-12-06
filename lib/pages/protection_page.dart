@@ -162,7 +162,7 @@ class _ProtectionPageState extends State<ProtectionPage> {
             Row(children: [
               _metric('目标总数', widget.protection.targetCount.toString(), Icons.shield_outlined, accentColor),
               const SizedBox(width: 12),
-              _metric('边框运行中', widget.protection.activeCount.toString(), Icons.border_outer_rounded, const Color(0xFFE0A000)),
+              _metric('边框运行中', widget.protection.activeCount.toString(), Icons.border_outer, const Color(0xFFE0A000)),
             ]),
             const SizedBox(height: 24),
             Row(children: [
@@ -171,7 +171,7 @@ class _ProtectionPageState extends State<ProtectionPage> {
             ]),
             const SizedBox(height: 10),
             if (windows.isEmpty)
-              _empty(Icons.desktop_access_disabled_outlined, '没有窗口目标', '从桌面窗口列表中选择一个窗口，ClassroomX 会为它绘制黄色边框。')
+              _empty(Icons.desktop_windows_outlined, '没有窗口目标', '从桌面窗口列表中选择一个窗口，ClassroomX 会为它绘制黄色边框。')
             else
               ...windows.map(_windowTile),
             const SizedBox(height: 24),
@@ -181,7 +181,7 @@ class _ProtectionPageState extends State<ProtectionPage> {
             ]),
             const SizedBox(height: 10),
             if (executables.isEmpty)
-              _empty(Icons.rule_folder_outlined, '没有 EXE 规则', '登记指定程序的完整路径，后续可接入进程监视与自动匹配。')
+              _empty(Icons.folder_open_outlined, '没有 EXE 规则', '登记指定程序的完整路径，后续可接入进程监视与自动匹配。')
             else
               ...executables.map(_exeTile),
             if (_error != null) ...[
