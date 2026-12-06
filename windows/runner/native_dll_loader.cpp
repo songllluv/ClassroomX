@@ -4,6 +4,7 @@
 
 #include <Windows.h>
 #include <cstdint>
+#include <stdio.h>
 #include <string>
 
 namespace {
