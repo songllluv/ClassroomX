@@ -6,6 +6,10 @@ import '../models/window_info.dart';
 import '../services/protection_service.dart';
 import '../services/window_service.dart';
 
+const accentColor = Color(0xFF4778F5);
+const backgroundColor = Color(0xFFF5F7FB);
+const sidebarColor = Color(0xFFFFFFFF);
+
 class ProtectionPage extends StatefulWidget {
   const ProtectionPage({super.key, required this.protection});
   final ProtectionService protection;
@@ -25,13 +29,13 @@ class _ProtectionPageState extends State<ProtectionPage> {
     try {
       windows = _windowService.enumerateWindows();
     } catch (e) {
-      setState(() => _error = '获取窗口列表失败：' + e.toString());
+      setState(() => _error = '获取窗口列表失败：$e');
       return;
     }
     if (!mounted) return;
 
     final candidates = windows.where((w) {
-      return widget.protection.findTarget('hwnd:' + w.processId.toString() + ':' + w.handle.toString()) == null;
+      return widget.protection.findTarget('hwnd:${w.processId}:${w.handle}') == null;
     }).toList();
 
     final selected = await showDialog<WindowInfo>(
@@ -45,13 +49,13 @@ class _ProtectionPageState extends State<ProtectionPage> {
               ? const Center(child: Text('没有可添加的窗口'))
               : ListView.separated(
                   itemCount: candidates.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (context, index) {
                     final w = candidates[index];
                     return ListTile(
                       leading: const Icon(Icons.desktop_windows_outlined),
                       title: Text(w.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text('PID ' + w.processId.toString() + ' · ' + w.handleText),
+                      subtitle: Text('PID ${w.processId} · ${w.handleText}'),
                       onTap: () => Navigator.pop(context, w),
                     );
                   },
@@ -77,13 +81,13 @@ class _ProtectionPageState extends State<ProtectionPage> {
       }
 
       final ok = await _channel.invokeMethod<bool>('addOverlay', w.handle) ?? false;
-      final id = 'hwnd:' + w.processId.toString() + ':' + w.handle.toString();
+      final id = 'hwnd:${w.processId}:${w.handle}';
       widget.protection.updateStatus(id, ok ? ProtectionStatus.active : ProtectionStatus.failed);
       if (!ok) setState(() => _error = '目标已加入列表，但黄色边框创建失败。');
     } catch (e) {
-      final id = 'hwnd:' + w.processId.toString() + ':' + w.handle.toString();
+      final id = 'hwnd:${w.processId}:${w.handle}';
       widget.protection.updateStatus(id, ProtectionStatus.failed);
-      setState(() => _error = '添加目标失败：' + e.toString());
+      setState(() => _error = '添加目标失败：$e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -224,7 +228,7 @@ class _ProtectionPageState extends State<ProtectionPage> {
       child: ListTile(
         leading: Container(width: 38, height: 38, decoration: BoxDecoration(color: const Color(0xFFFFF4CC), borderRadius: BorderRadius.circular(9)), child: const Icon(Icons.desktop_windows, color: Color(0xFFE0A000))),
         title: Text(t.windowTitle ?? '未知窗口', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-        subtitle: Text('PID ' + (t.processId?.toString() ?? '?') + ' · HWND 0x' + handle + ' · ' + _status(t.status), style: TextStyle(color: color, fontSize: 11)),
+        subtitle: Text('PID ${t.processId?.toString() ?? '?'} · HWND 0x$handle · ${_status(t.status)}', style: TextStyle(color: color, fontSize: 11)),
         trailing: IconButton(tooltip: '移除目标', onPressed: () => _remove(t), icon: const Icon(Icons.delete_outline)),
       ),
     );
