@@ -134,7 +134,7 @@ class _ProtectionPageState extends State<ProtectionPage> {
       }
       widget.protection.removeTarget(target.id);
     } catch (e) {
-      setState(() => _error = '移除目标失败：' + e.toString());
+      setState(() => _error = '移除目标失败：$e');
     }
   }
 
