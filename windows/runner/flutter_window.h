@@ -10,7 +10,11 @@
 #include <memory>
 #include <vector>
 
+#ifdef CLASSROOMX_USE_EMBEDDED_NATIVE_DLL
+#include "native_dll_loader.h"
+#else
 #include "overlay_manager.h"
+#endif
 #include "win32_window.h"
 
 class FlutterWindow : public Win32Window {
@@ -36,7 +40,11 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<
       flutter::MethodChannel<flutter::EncodableValue>> protection_channel_;
 
+#ifdef CLASSROOMX_USE_EMBEDDED_NATIVE_DLL
+  NativeDllLoader native_dll_;
+#else
   OverlayManager overlay_manager_;
+#endif
 
   // Successfully registered global hotkey IDs.
   std::vector<int> registered_hotkey_ids_;
