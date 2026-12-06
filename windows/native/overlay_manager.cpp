@@ -14,6 +14,7 @@ constexpr COLORREF kBorderColor = RGB(255, 220, 0);
 
 OverlayManager::~OverlayManager() {
     Clear();
+    UnregisterClassW(kOverlayClassName, GetModuleHandleW(nullptr));
 }
 
 ATOM OverlayManager::RegisterWindowClass() {
