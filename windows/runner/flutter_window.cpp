@@ -108,6 +108,11 @@ bool FlutterWindow::OnCreate() {
         result->NotImplemented();
       });
 
+#ifdef CLASSROOMX_USE_EMBEDDED_NATIVE_DLL
+  // Load the native module embedded in the Release executable.
+  native_dll_.Load();
+#endif
+
   // Create the protection overlay channel.
   protection_channel_ =
       std::make_unique<
@@ -130,13 +135,21 @@ bool FlutterWindow::OnCreate() {
         }
 
         if (call.method_name() == "addOverlay") {
+#ifdef CLASSROOMX_USE_EMBEDDED_NATIVE_DLL
+          const bool added = native_dll_.AddOverlay(target);
+#else
           const bool added = overlay_manager_.Add(target);
+#endif
           result->Success(flutter::EncodableValue(added));
           return;
         }
 
         if (call.method_name() == "removeOverlay") {
+#ifdef CLASSROOMX_USE_EMBEDDED_NATIVE_DLL
+          native_dll_.RemoveOverlay(target);
+#else
           overlay_manager_.Remove(target);
+#endif
           result->Success(flutter::EncodableValue(true));
           return;
         }
@@ -242,7 +255,11 @@ void FlutterWindow::DispatchHotkey(int hotkey_id) {
 void FlutterWindow::OnDestroy() {
   // Stop the overlay timer before destroying overlay windows.
   KillTimer(GetHandle(), kOverlayTimerId);
+#ifdef CLASSROOMX_USE_EMBEDDED_NATIVE_DLL
+  native_dll_.Unload();
+#else
   overlay_manager_.Clear();
+#endif
   protection_channel_.reset();
 
   // Unregister all global hotkeys before destroying the main window.
@@ -269,7 +286,11 @@ LRESULT FlutterWindow::MessageHandler(
 
   if (message == WM_TIMER &&
       wparam == kOverlayTimerId) {
+#ifdef CLASSROOMX_USE_EMBEDDED_NATIVE_DLL
+    native_dll_.UpdateOverlays();
+#else
     overlay_manager_.UpdateAll();
+#endif
     return 0;
   }
 
