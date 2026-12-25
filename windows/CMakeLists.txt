@@ -31,6 +31,19 @@ function(APPLY_STANDARD_SETTINGS TARGET)
   target_compile_options(${TARGET} PRIVATE /EHsc)
   target_compile_definitions(${TARGET} PRIVATE "_HAS_EXCEPTIONS=0")
   target_compile_definitions(${TARGET} PRIVATE "$<$<CONFIG:Debug>:_DEBUG>")
+  if(MSVC)
+    # Keep the shipped runner as small as possible: whole-program
+    # optimization, COMDAT folding and unreferenced-code removal.
+    target_compile_options(${TARGET} PRIVATE
+      "$<$<CONFIG:Release>:/GL>"
+      "$<$<CONFIG:Release>:/Gw>"
+    )
+    target_link_options(${TARGET} PRIVATE
+      "$<$<CONFIG:Release>:/LTCG>"
+      "$<$<CONFIG:Release>:/OPT:REF>"
+      "$<$<CONFIG:Release>:/OPT:ICF>"
+    )
+  endif()
 endfunction()
 
 set(FLUTTER_MANAGED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/flutter")

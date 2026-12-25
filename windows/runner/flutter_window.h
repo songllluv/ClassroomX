@@ -10,11 +10,8 @@
 #include <memory>
 #include <vector>
 
-#ifdef CLASSROOMX_USE_EMBEDDED_NATIVE_DLL
+#include "broadcast_manager.h"
 #include "native_dll_loader.h"
-#else
-#include "overlay_manager.h"
-#endif
 #include "win32_window.h"
 
 class FlutterWindow : public Win32Window {
@@ -40,11 +37,14 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<
       flutter::MethodChannel<flutter::EncodableValue>> protection_channel_;
 
-#ifdef CLASSROOMX_USE_EMBEDDED_NATIVE_DLL
+  // Dart <-> C++ broadcast window management channel.
+  std::unique_ptr<
+      flutter::MethodChannel<flutter::EncodableValue>> broadcast_channel_;
+
   NativeDllLoader native_dll_;
-#else
-  OverlayManager overlay_manager_;
-#endif
+
+  // Pure window-level broadcast window manager (no injection or hooks).
+  BroadcastManager broadcast_manager_;
 
   // Successfully registered global hotkey IDs.
   std::vector<int> registered_hotkey_ids_;

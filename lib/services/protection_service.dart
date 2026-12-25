@@ -101,6 +101,22 @@ class ProtectionService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Update whether a target window is hidden from screen capture through
+  /// WDA_EXCLUDEFROMCAPTURE.
+  void setCaptureProtected(String id, bool protectedFromCapture) {
+    final index = _targets.indexWhere(
+      (target) => target.id == id,
+    );
+
+    if (index == -1) return;
+
+    _targets[index] = _targets[index].copyWith(
+      captureProtected: protectedFromCapture,
+    );
+
+    notifyListeners();
+  }
+
   /// Toggle the visual border independently of protection.
   void setBorderVisible(String id, bool visible) {
     final index = _targets.indexWhere(

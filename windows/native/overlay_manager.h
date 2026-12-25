@@ -29,6 +29,9 @@ private:
     struct Overlay {
         HWND target = nullptr;
         HWND window = nullptr;
+        // Number of active owners (manual target or executable rule) keeping
+        // this border alive.
+        int references = 0;
     };
 
     static constexpr int kBorderWidth = 3;

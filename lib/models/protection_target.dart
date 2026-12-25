@@ -28,6 +28,7 @@ class ProtectionTarget {
     this.processId,
     this.windowTitle,
     this.showBorder = true,
+    this.captureProtected = false,
     this.status = ProtectionStatus.waiting,
   });
 
@@ -47,10 +48,15 @@ class ProtectionTarget {
   final String? windowTitle;
 
   final bool showBorder;
+
+  /// Whether WDA_EXCLUDEFROMCAPTURE has been applied to this window through
+  /// DLL injection, excluding its content from screen capture.
+  final bool captureProtected;
+
   final ProtectionStatus status;
 
   factory ProtectionTarget.forExecutable(String path) {
-    final normalizedPath = path.trim();
+    final normalizedPath = path.trim().replaceAll('/', r'\');
 
     return ProtectionTarget(
       id: 'exe:${normalizedPath.toLowerCase()}',
@@ -83,6 +89,7 @@ class ProtectionTarget {
 
   ProtectionTarget copyWith({
     bool? showBorder,
+    bool? captureProtected,
     ProtectionStatus? status,
     String? windowTitle,
   }) {
@@ -96,6 +103,7 @@ class ProtectionTarget {
       processId: processId,
       windowTitle: windowTitle ?? this.windowTitle,
       showBorder: showBorder ?? this.showBorder,
+      captureProtected: captureProtected ?? this.captureProtected,
       status: status ?? this.status,
     );
   }

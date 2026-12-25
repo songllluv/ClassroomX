@@ -22,11 +22,11 @@ add_executable(${BINARY_NAME} WIN32
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
   "Runner.rc"
   "runner.exe.manifest"
-  "../native/overlay_manager.h"
-  "$<$<NOT:$<CONFIG:Release>>:../native/overlay_manager.cpp>"
-  "$<$<CONFIG:Release>:native_dll_loader.cpp>"
-  "$<$<CONFIG:Release>:native_dll_loader.h>"
-  "$<$<CONFIG:Release>:${NATIVE_DLL_RESOURCE}>"
+  "native_dll_loader.cpp"
+  "native_dll_loader.h"
+  "broadcast_manager.cpp"
+  "broadcast_manager.h"
+  "${NATIVE_DLL_RESOURCE}"
 )
 
 apply_standard_settings(${BINARY_NAME})
@@ -38,10 +38,12 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_PATCH=${FLUTT
 target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_BUILD=${FLUTTER_VERSION_BUILD}")
 target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
 target_compile_definitions(${BINARY_NAME} PRIVATE
-  "$<$<CONFIG:Release>:CLASSROOMX_USE_EMBEDDED_NATIVE_DLL>"
+  "CLASSROOMX_USE_EMBEDDED_NATIVE_DLL"
 )
 
 target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
 target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib")
+target_link_libraries(${BINARY_NAME} PRIVATE "shell32.lib")
+target_link_libraries(${BINARY_NAME} PRIVATE "comdlg32.lib")
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/../native")
 add_dependencies(${BINARY_NAME} flutter_assemble)

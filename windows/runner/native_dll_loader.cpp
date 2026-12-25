@@ -120,10 +120,32 @@ bool NativeDllLoader::Load() {
       GetProcAddress(module_, "CX_RemoveOverlay"));
   update_overlays_ = reinterpret_cast<UpdateOverlaysFn>(
       GetProcAddress(module_, "CX_UpdateOverlays"));
+  apply_display_affinity_ = reinterpret_cast<ApplyDisplayAffinityFn>(
+      GetProcAddress(module_, "CX_ApplyDisplayAffinity"));
+  restore_display_affinity_ =
+      reinterpret_cast<RestoreDisplayAffinityFn>(
+          GetProcAddress(module_, "CX_RestoreDisplayAffinity"));
+  add_executable_rule_ = reinterpret_cast<AddExecutableRuleFn>(
+      GetProcAddress(module_, "CX_AddExecutableRule"));
+  remove_executable_rule_ = reinterpret_cast<RemoveExecutableRuleFn>(
+      GetProcAddress(module_, "CX_RemoveExecutableRule"));
+  get_executable_rule_count_ =
+      reinterpret_cast<GetExecutableRuleCountFn>(
+          GetProcAddress(module_, "CX_GetExecutableRuleCount"));
+  get_executable_rule_status_ =
+      reinterpret_cast<GetExecutableRuleStatusFn>(
+          GetProcAddress(module_, "CX_GetExecutableRuleStatus"));
 
   if (initialize_ == nullptr || shutdown_ == nullptr ||
       add_overlay_ == nullptr || remove_overlay_ == nullptr ||
-      update_overlays_ == nullptr || !initialize_()) {
+      update_overlays_ == nullptr ||
+      apply_display_affinity_ == nullptr ||
+      restore_display_affinity_ == nullptr ||
+      add_executable_rule_ == nullptr ||
+      remove_executable_rule_ == nullptr ||
+      get_executable_rule_count_ == nullptr ||
+      get_executable_rule_status_ == nullptr ||
+      !initialize_()) {
     Unload();
     return false;
   }
@@ -145,6 +167,12 @@ void NativeDllLoader::Unload() {
   add_overlay_ = nullptr;
   remove_overlay_ = nullptr;
   update_overlays_ = nullptr;
+  apply_display_affinity_ = nullptr;
+  restore_display_affinity_ = nullptr;
+  add_executable_rule_ = nullptr;
+  remove_executable_rule_ = nullptr;
+  get_executable_rule_count_ = nullptr;
+  get_executable_rule_status_ = nullptr;
 
   if (extracted_path_[0] != L'\0') {
     DeleteFileW(extracted_path_);
@@ -167,6 +195,68 @@ void NativeDllLoader::UpdateOverlays() const {
   if (update_overlays_ != nullptr) {
     update_overlays_();
   }
+}
+
+bool NativeDllLoader::ApplyDisplayAffinity(
+    DWORD processId, HWND target, DWORD* errorCode) const {
+  if (apply_display_affinity_ == nullptr) {
+    if (errorCode != nullptr) {
+      *errorCode = ERROR_CALL_NOT_IMPLEMENTED;
+    }
+    return false;
+  }
+
+  return apply_display_affinity_(
+      processId,
+      reinterpret_cast<std::uintptr_t>(target),
+      errorCode) != FALSE;
+}
+
+void NativeDllLoader::RestoreDisplayAffinity(
+    DWORD processId, HWND target) const {
+  if (restore_display_affinity_ != nullptr) {
+    restore_display_affinity_(
+        processId, reinterpret_cast<std::uintptr_t>(target));
+  }
+}
+
+bool NativeDllLoader::AddExecutableRule(
+    const std::wstring& path) const {
+  return add_executable_rule_ != nullptr &&
+      add_executable_rule_(path.c_str()) != FALSE;
+}
+
+void NativeDllLoader::RemoveExecutableRule(
+    const std::wstring& path) const {
+  if (remove_executable_rule_ != nullptr) {
+    remove_executable_rule_(path.c_str());
+  }
+}
+
+int NativeDllLoader::GetExecutableRuleCount() const {
+  return get_executable_rule_count_ != nullptr
+      ? get_executable_rule_count_()
+      : 0;
+}
+
+bool NativeDllLoader::GetExecutableRuleStatus(
+    int index,
+    wchar_t* pathBuffer,
+    int pathBufferChars,
+    int* windowCount,
+    int* processCount,
+    DWORD* errorCode) const {
+  if (get_executable_rule_status_ == nullptr) {
+    return false;
+  }
+
+  return get_executable_rule_status_(
+      index,
+      pathBuffer,
+      pathBufferChars,
+      windowCount,
+      processCount,
+      errorCode) != FALSE;
 }
 
 bool NativeDllLoader::IsLoaded() const {

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'pages/broadcast_page.dart';
 import 'pages/protection_page.dart';
 import 'pages/window_page.dart';
 import 'services/protection_service.dart';
@@ -189,6 +190,17 @@ class _MainPageState extends State<MainPage> {
                                     : const Color(0xFF596273),
                               ),
                             ),
+                            if (index == 3) ...[
+                              const SizedBox(width: 6),
+                              const Tooltip(
+                                message: '使用前请阅读页内警告',
+                                child: Icon(
+                                  Icons.warning_amber_rounded,
+                                  size: 15,
+                                  color: Color(0xFFC62828),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -288,6 +300,9 @@ class _MainPageState extends State<MainPage> {
 
       case 2:
         return ProtectionPage(protection: _protectionService);
+
+      case 3:
+        return const BroadcastPage();
 
       default:
         return _buildPlaceholderPage();

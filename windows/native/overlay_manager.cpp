@@ -86,12 +86,16 @@ bool OverlayManager::Add(HWND target) {
         return false;
     }
 
-    if (overlays_.find(target) != overlays_.end()) {
+    auto existing = overlays_.find(target);
+
+    if (existing != overlays_.end()) {
+        ++existing->second->references;
         return true;
     }
 
     auto overlay = std::make_unique<Overlay>();
     overlay->target = target;
+    overlay->references = 1;
 
     if (!CreateOverlay(*overlay)) {
         return false;
@@ -110,6 +114,10 @@ void OverlayManager::Remove(HWND target) {
     auto it = overlays_.find(target);
 
     if (it == overlays_.end()) {
+        return;
+    }
+
+    if (--it->second->references > 0) {
         return;
     }
 
