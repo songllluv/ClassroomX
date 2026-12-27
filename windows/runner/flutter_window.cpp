@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "system_tools.h"
 
 namespace {
 
@@ -517,6 +518,64 @@ bool ApplyBroadcastOptions(
   return true;
 }
 
+flutter::EncodableValue BuildProcessListValue() {
+  const DWORD current_process_id = GetCurrentProcessId();
+  flutter::EncodableList processes;
+
+  for (const ProcessEntry& process : EnumerateProcesses()) {
+    flutter::EncodableMap item;
+    item.emplace(
+        flutter::EncodableValue(std::string("pid")),
+        flutter::EncodableValue(static_cast<int64_t>(process.pid)));
+    item.emplace(
+        flutter::EncodableValue(std::string("name")),
+        flutter::EncodableValue(WideToUtf8(process.name.c_str())));
+    item.emplace(
+        flutter::EncodableValue(std::string("path")),
+        flutter::EncodableValue(WideToUtf8(process.path.c_str())));
+    item.emplace(
+        flutter::EncodableValue(std::string("memoryBytes")),
+        flutter::EncodableValue(
+            static_cast<int64_t>(process.working_set_bytes)));
+    item.emplace(
+        flutter::EncodableValue(std::string("isCurrent")),
+        flutter::EncodableValue(process.pid == current_process_id));
+    item.emplace(
+        flutter::EncodableValue(std::string("isProtected")),
+        flutter::EncodableValue(
+            IsProtectedProcess(process.pid, process.name)));
+    processes.emplace_back(std::move(item));
+  }
+
+  return flutter::EncodableValue(std::move(processes));
+}
+
+flutter::EncodableValue BuildSandboxieInfoValue() {
+  const SandboxieInfo info = DetectSandboxie();
+  flutter::EncodableMap result;
+
+  result.emplace(
+      flutter::EncodableValue(std::string("installed")),
+      flutter::EncodableValue(info.installed));
+  result.emplace(
+      flutter::EncodableValue(std::string("directory")),
+      flutter::EncodableValue(WideToUtf8(info.directory.c_str())));
+  result.emplace(
+      flutter::EncodableValue(std::string("startExe")),
+      flutter::EncodableValue(WideToUtf8(info.start_exe.c_str())));
+  result.emplace(
+      flutter::EncodableValue(std::string("version")),
+      flutter::EncodableValue(WideToUtf8(info.version.c_str())));
+  result.emplace(
+      flutter::EncodableValue(std::string("serviceRunning")),
+      flutter::EncodableValue(info.service_running));
+  result.emplace(
+      flutter::EncodableValue(std::string("driverRunning")),
+      flutter::EncodableValue(info.driver_running));
+
+  return flutter::EncodableValue(std::move(result));
+}
+
 }  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
@@ -904,6 +963,136 @@ bool FlutterWindow::OnCreate() {
         result->NotImplemented();
       });
 
+  // Create the process management and Sandboxie channel.
+  process_channel_ =
+      std::make_unique<
+          flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(),
+          "classroomx/process",
+          &flutter::StandardMethodCodec::GetInstance());
+
+  process_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<
+                 flutter::MethodResult<flutter::EncodableValue>> result) {
+        const std::string& method = call.method_name();
+
+        if (method == "listProcesses") {
+          result->Success(BuildProcessListValue());
+          return;
+        }
+
+        if (method == "terminateProcess") {
+          int64_t raw_process_id = 0;
+          const auto* argument = call.arguments();
+          if (argument == nullptr ||
+              !TryGetInt64(*argument, &raw_process_id) ||
+              raw_process_id <= 0 ||
+              raw_process_id > 0xFFFFFFFFLL) {
+            result->Error(
+                "INVALID_ARGUMENTS",
+                "Expected a process id.");
+            return;
+          }
+
+          std::wstring protected_name;
+          const DWORD error = TerminateProcessById(
+              static_cast<DWORD>(raw_process_id), &protected_name);
+          if (error == ERROR_SUCCESS) {
+            result->Success(flutter::EncodableValue(true));
+            return;
+          }
+
+          if (error == ERROR_ACCESS_DENIED && !protected_name.empty()) {
+            result->Error(
+                "PROTECTED_PROCESS",
+                "Critical system processes cannot be terminated.",
+                flutter::EncodableValue(
+                    WideToUtf8(protected_name.c_str())));
+            return;
+          }
+
+          result->Error(
+              "TERMINATE_FAILED",
+              "Failed to terminate the process.",
+              flutter::EncodableValue(static_cast<int>(error)));
+          return;
+        }
+
+        if (method == "isProcessAlive") {
+          int64_t raw_process_id = 0;
+          const auto* argument = call.arguments();
+          if (argument == nullptr ||
+              !TryGetInt64(*argument, &raw_process_id) ||
+              raw_process_id <= 0 ||
+              raw_process_id > 0xFFFFFFFFLL) {
+            result->Error(
+                "INVALID_ARGUMENTS",
+                "Expected a process id.");
+            return;
+          }
+
+          result->Success(flutter::EncodableValue(IsProcessAlive(
+              static_cast<DWORD>(raw_process_id))));
+          return;
+        }
+
+        if (method == "detectSandboxie") {
+          result->Success(BuildSandboxieInfoValue());
+          return;
+        }
+
+        if (method == "runAsAdmin") {
+          const auto* values =
+              std::get_if<flutter::EncodableMap>(call.arguments());
+          if (values == nullptr) {
+            result->Error(
+                "INVALID_ARGUMENTS",
+                "Expected a map with path and arguments.");
+            return;
+          }
+
+          std::wstring file;
+          std::wstring parameters;
+          for (const auto& entry : *values) {
+            const auto* key = std::get_if<std::string>(&entry.first);
+            const auto* value = std::get_if<std::string>(&entry.second);
+            if (key == nullptr || value == nullptr) {
+              continue;
+            }
+            if (*key == "path") {
+              file = Utf8ToWide(*value);
+            } else if (*key == "arguments") {
+              parameters = Utf8ToWide(*value);
+            }
+          }
+
+          if (file.empty()) {
+            result->Error(
+                "INVALID_ARGUMENTS",
+                "Expected an executable path.");
+            return;
+          }
+
+          DWORD process_id = 0;
+          const DWORD error = RunAsAdministrator(
+              GetHandle(), file, parameters, &process_id);
+          if (error != ERROR_SUCCESS) {
+            result->Error(
+                "ELEVATION_FAILED",
+                "Failed to start the elevated process.",
+                flutter::EncodableValue(static_cast<int>(error)));
+            return;
+          }
+
+          result->Success(
+              flutter::EncodableValue(static_cast<int64_t>(process_id)));
+          return;
+        }
+
+        result->NotImplemented();
+      });
+
   // Keep overlays aligned with their target windows.
   SetTimer(
       GetHandle(),
@@ -1005,6 +1194,7 @@ void FlutterWindow::OnDestroy() {
   // Restore every window touched by the broadcast manager and turn it off.
   broadcast_manager_.Shutdown();
   broadcast_channel_.reset();
+  process_channel_.reset();
   // CX_Shutdown restores display affinity for every protected window before
   // the native module is unloaded.
   native_dll_.Unload();

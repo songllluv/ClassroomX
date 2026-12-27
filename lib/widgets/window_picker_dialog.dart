@@ -201,7 +201,7 @@ class _WindowPickerDialogState extends State<WindowPickerDialog> {
                         ),
                         SizedBox(height: 3),
                         Text(
-                          '点击窗口即可加入保护，自动显示黄色边框并开启防录屏。',
+                          '点击窗口即可加入保护，自动显示蓝色边框并开启防录屏。',
                           style: TextStyle(
                             color: Color(0xFF778195),
                             fontSize: 12,

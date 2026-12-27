@@ -13,7 +13,7 @@ public:
     OverlayManager(const OverlayManager&) = delete;
     OverlayManager& operator=(const OverlayManager&) = delete;
 
-    // Add a yellow border for a target window.
+    // Add a blue border for a target window.
     bool Add(HWND target);
 
     // Remove the border for a target window.

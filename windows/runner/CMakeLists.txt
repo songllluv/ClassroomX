@@ -26,6 +26,8 @@ add_executable(${BINARY_NAME} WIN32
   "native_dll_loader.h"
   "broadcast_manager.cpp"
   "broadcast_manager.h"
+  "system_tools.cpp"
+  "system_tools.h"
   "${NATIVE_DLL_RESOURCE}"
 )
 
@@ -45,5 +47,8 @@ target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
 target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib")
 target_link_libraries(${BINARY_NAME} PRIVATE "shell32.lib")
 target_link_libraries(${BINARY_NAME} PRIVATE "comdlg32.lib")
+target_link_libraries(${BINARY_NAME} PRIVATE "psapi.lib")
+target_link_libraries(${BINARY_NAME} PRIVATE "advapi32.lib")
+target_link_libraries(${BINARY_NAME} PRIVATE "version.lib")
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/../native")
 add_dependencies(${BINARY_NAME} flutter_assemble)

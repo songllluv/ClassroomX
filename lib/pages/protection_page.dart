@@ -162,10 +162,10 @@ class _ProtectionPageState extends State<ProtectionPage> {
       try {
         final ok = await _channel.invokeMethod<bool>('addOverlay', w.handle) ?? false;
         widget.protection.updateStatus(id, ok ? ProtectionStatus.active : ProtectionStatus.failed);
-        if (!ok) overlayError = '黄色边框创建失败';
+        if (!ok) overlayError = '蓝色边框创建失败';
       } catch (e) {
         widget.protection.updateStatus(id, ProtectionStatus.failed);
-        overlayError = '黄色边框创建失败：$e';
+        overlayError = '蓝色边框创建失败：$e';
       }
 
       // Inject the native DLL into the target process and apply
@@ -548,7 +548,7 @@ class _ProtectionPageState extends State<ProtectionPage> {
           children: [
             const Text('防窥保护', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            const Text('管理窗口保护目标，为已选窗口显示黄色边框并可通过 WDA_EXCLUDEFROMCAPTURE 防止截屏录屏。', style: TextStyle(color: Colors.grey, fontSize: 14)),
+            const Text('管理窗口保护目标，为已选窗口显示蓝色边框并可通过 WDA_EXCLUDEFROMCAPTURE 防止截屏录屏。', style: TextStyle(color: Colors.grey, fontSize: 14)),
             const SizedBox(height: 18),
             if (_showNotice) ...[
               _Notice(onClose: () => setState(() => _showNotice = false)),
@@ -558,7 +558,7 @@ class _ProtectionPageState extends State<ProtectionPage> {
             Row(children: [
               _metric('目标总数', widget.protection.targetCount.toString(), Icons.shield_outlined, accentColor),
               const SizedBox(width: 12),
-              _metric('边框运行中', widget.protection.activeCount.toString(), Icons.border_outer, const Color(0xFFE0A000)),
+              _metric('边框运行中', widget.protection.activeCount.toString(), Icons.border_outer, accentColor),
               const SizedBox(width: 12),
               _metric('防录屏运行中', captureCount.toString(), Icons.screenshot_monitor, const Color(0xFF23865A)),
             ]),
@@ -569,7 +569,7 @@ class _ProtectionPageState extends State<ProtectionPage> {
             ]),
             const SizedBox(height: 10),
             if (windows.isEmpty)
-              _empty(Icons.desktop_windows_outlined, '没有窗口目标', '从桌面窗口列表中选择一个窗口，ClassroomX 会为它绘制黄色边框。')
+              _empty(Icons.desktop_windows_outlined, '没有窗口目标', '从桌面窗口列表中选择一个窗口，ClassroomX 会为它绘制蓝色边框。')
             else
               ...windows.map(_windowTile),
             const SizedBox(height: 24),
@@ -618,7 +618,7 @@ class _ProtectionPageState extends State<ProtectionPage> {
       color: Colors.white, elevation: 0, margin: const EdgeInsets.only(bottom: 9),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11), side: const BorderSide(color: Color(0xFFECEEF2))),
       child: ListTile(
-        leading: Container(width: 38, height: 38, decoration: BoxDecoration(color: const Color(0xFFFFF4CC), borderRadius: BorderRadius.circular(9)), child: const Icon(Icons.desktop_windows, color: Color(0xFFE0A000))),
+        leading: Container(width: 38, height: 38, decoration: BoxDecoration(color: const Color(0xFFEBF1FF), borderRadius: BorderRadius.circular(9)), child: const Icon(Icons.desktop_windows, color: accentColor)),
         title: Text(t.windowTitle ?? '未知窗口', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
         subtitle: Text(
           'PID ${t.processId?.toString() ?? '?'} · HWND 0x$handle · ${_status(t.status)} · 防录屏${t.captureProtected ? '已开启' : '未开启'}',
@@ -742,7 +742,7 @@ class _Notice extends StatelessWidget {
           const SizedBox(width: 10),
           const Expanded(
             child: Text(
-              '说明：黄色边框只是视觉标识；“防录屏”使用 WDA_EXCLUDEFROMCAPTURE（需要 Windows 10 2004 及以上，仅支持 64 位目标进程），窗口在屏幕上正常显示，但不会出现在截屏或录屏中，而不是整块变黑。由于系统版本与目标程序差异，防录屏不保证在所有程序上生效。开启后，ClassroomX 会将原生 DLL 注入目标进程并调用 SetWindowDisplayAffinity；手动窗口目标与 EXE 规则匹配到的窗口都会自动启用。注入因权限不足失败时，会提示以管理员身份重启，Windows 弹出用户账户控制 (UAC) 后需点击“是”允许。退出程序时会自动恢复手动目标；EXE 规则会永久保存并在下次启动时自动恢复，移除规则或目标窗口关闭后自动清理。',
+              '说明：蓝色边框只是视觉标识；“防录屏”使用 WDA_EXCLUDEFROMCAPTURE（需要 Windows 10 2004 及以上，仅支持 64 位目标进程），窗口在屏幕上正常显示，但不会出现在截屏或录屏中，而不是整块变黑。由于系统版本与目标程序差异，防录屏不保证在所有程序上生效。开启后，ClassroomX 会将原生 DLL 注入目标进程并调用 SetWindowDisplayAffinity；手动窗口目标与 EXE 规则匹配到的窗口都会自动启用。注入因权限不足失败时，会提示以管理员身份重启，Windows 弹出用户账户控制 (UAC) 后需点击“是”允许。退出程序时会自动恢复手动目标；EXE 规则会永久保存并在下次启动时自动恢复，移除规则或目标窗口关闭后自动清理。',
               style: TextStyle(color: Color(0xFF795B12), fontSize: 12),
             ),
           ),

@@ -41,6 +41,10 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<
       flutter::MethodChannel<flutter::EncodableValue>> broadcast_channel_;
 
+  // Dart <-> C++ process management and Sandboxie detection channel.
+  std::unique_ptr<
+      flutter::MethodChannel<flutter::EncodableValue>> process_channel_;
+
   NativeDllLoader native_dll_;
 
   // Pure window-level broadcast window manager (no injection or hooks).

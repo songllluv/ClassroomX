@@ -178,6 +178,19 @@ Win32Window::MessageHandler(HWND hwnd,
                             UINT const message,
                             WPARAM const wparam,
                             LPARAM const lparam) noexcept {
+  // Keep enough room for the page content even when the sidebar is visible;
+  // the sidebar additionally collapses on narrow windows.
+  if (message == WM_GETMINMAXINFO) {
+    auto* min_max_info = reinterpret_cast<MINMAXINFO*>(lparam);
+    const double scale_factor =
+        static_cast<double>(FlutterDesktopGetDpiForHWND(hwnd)) / 96.0;
+    min_max_info->ptMinTrackSize.x =
+        static_cast<LONG>(720.0 * scale_factor);
+    min_max_info->ptMinTrackSize.y =
+        static_cast<LONG>(540.0 * scale_factor);
+    return 0;
+  }
+
   switch (message) {
     case WM_DESTROY:
       window_handle_ = nullptr;

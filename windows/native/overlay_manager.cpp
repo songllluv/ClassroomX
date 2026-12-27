@@ -8,7 +8,9 @@ constexpr wchar_t kOverlayClassName[] =
     L"ClassroomX.ProtectionOverlay";
 
 constexpr COLORREF kTransparentColor = RGB(0, 0, 0);
-constexpr COLORREF kBorderColor = RGB(255, 220, 0);
+// Blue keeps the protection border visually distinct from the yellow
+// window border drawn by Sandboxie.
+constexpr COLORREF kBorderColor = RGB(71, 120, 245);
 
 } // namespace
 
@@ -67,7 +69,7 @@ bool OverlayManager::CreateOverlay(Overlay& overlay) {
         return false;
     }
 
-    // Black pixels are transparent; the yellow border remains visible.
+    // Black pixels are transparent; the blue border remains visible.
     if (!SetLayeredWindowAttributes(
             overlay.window,
             kTransparentColor,
@@ -257,7 +259,7 @@ LRESULT CALLBACK OverlayManager::WindowProc(
         FillRect(hdc, &rect, transparentBrush);
         DeleteObject(transparentBrush);
 
-        // Draw the four sides of the yellow border.
+        // Draw the four sides of the blue border.
         HBRUSH borderBrush = CreateSolidBrush(kBorderColor);
 
         RECT top{
